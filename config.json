@@ -1,0 +1,20 @@
+{
+  "location_name": "Etu-Töölö, Helsinki",
+  "latitude": 60.1745,
+  "longitude": 24.9250,
+  "timezone": "Europe/Helsinki",
+  "fmi_station_id": "100971",
+  "fmi_station_name": "Kaisaniemi",
+  "warning_areas": [
+    "Helsinki",
+    "Uusimaa",
+    "Suomenlahti"
+  ],
+  "update_interval_minutes": 15,
+  "active_interval_minutes": 10,
+  "rotation": 270,
+  "quiet_start_hour": 22,
+  "quiet_end_hour": 6,
+  "power_save": true,
+  "button_sleep": true
+}

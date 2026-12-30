@@ -1,0 +1,14 @@
+[Unit]
+Description=e-Ink Weather Display
+After=home.mount
+Requires=home.mount
+
+[Service]
+Type=simple
+WorkingDirectory=/home/root/weather
+ExecStart=/home/root/weather/eink-weather-display -config /home/root/weather/config.json
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

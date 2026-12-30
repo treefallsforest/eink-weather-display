@@ -7,12 +7,9 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"os"
 	"os/exec"
 	"time"
 )
-
-const sysPowerState = "/sys/power/state"
 
 // WifiDown stops wpa_supplicant and brings wlan0 down to save battery between updates.
 func WifiDown() {
@@ -40,7 +37,7 @@ func WaitForWifi(ctx context.Context, timeout time.Duration) error {
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case <-time.After(500 * time.Millisecond):
+			case <-time.After(400 * time.Millisecond):
 				return nil
 			}
 		}
@@ -68,14 +65,4 @@ func hasWlanIPv4() bool {
 		}
 	}
 	return false
-}
-
-// EnterDeepSleep puts the device into Linux suspend-to-RAM ("mem") until a hardware button wakes it.
-func EnterDeepSleep() error {
-	log.Printf("power: entering mem deep sleep (press physical button to wake)")
-	if err := os.WriteFile(sysPowerState, []byte("mem\n"), 0644); err != nil {
-		return fmt.Errorf("write %s: %w", sysPowerState, err)
-	}
-	log.Printf("power: woke up from mem deep sleep at %s", time.Now().Format("15:04:05"))
-	return nil
 }

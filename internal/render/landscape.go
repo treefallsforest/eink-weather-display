@@ -227,7 +227,7 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 	c.DrawText(marginX, footerTop+32, fmt.Sprintf("Lähde: Ilmatieteen laitos (FMI) • Havainnot: %s", data.Config.FMIStationName), FontRegular, 21, ColMedGray)
 	if data.Config.ButtonSleep {
 		c.DrawTextCentered(LandscapeWidth/2, footerTop+32, "Päivitä painamalla keskinappia →", FontBold, 22, ColDarkGray)
-		c.DrawTextRight(LandscapeWidth-marginX, footerTop+32, "Syvälepo (nappipäivitys)", FontRegular, 21, ColMedGray)
+		c.DrawTextRight(LandscapeWidth-marginX, footerTop+32, "Virransäästö (nappipäivitys)", FontRegular, 21, ColMedGray)
 	} else {
 		quietHint := fmt.Sprintf("Virransäästö • Yötauko %02d–%02d", data.Config.QuietStartHour, data.Config.QuietEndHour)
 		c.DrawTextCentered(LandscapeWidth/2, footerTop+32, quietHint, FontRegular, 21, ColMedGray)

@@ -151,7 +151,7 @@ func main() {
 }
 
 func runButtonSleepLoop(ctx context.Context, cfg config.Config, runUpdate func() (time.Duration, error)) {
-	log.Printf("Daemon running in button-wake deep-sleep mode (press middle physical button to refresh)")
+	log.Printf("Daemon running in button-refresh power-save mode (Wi-Fi off on battery, no mem deep sleep)")
 	btnCh := input.WatchRefreshButton(ctx)
 	firstSleep := true
 
@@ -162,46 +162,50 @@ func runButtonSleepLoop(ctx context.Context, cfg config.Config, runUpdate func()
 		if onBattery {
 			if firstSleep {
 				firstSleep = false
-				log.Printf("Startup grace period (15s) before entering deep sleep")
+				log.Printf("Startup grace period (15s) before turning Wi-Fi off")
 				if !sleepContext(ctx, 15*time.Second) {
 					return
 				}
-				// Re-check battery in case USB was plugged in during grace period
 				if b := sysinfo.ReadBattery(); b.Available && !b.Discharging {
 					continue
 				}
 			}
 
-			// Turn Wi-Fi off and enter hardware mem deep sleep until a physical button is pressed
+			// Turn Wi-Fi off and wait idly (NO mem deep sleep!) for middle button press or USB power
+			log.Printf("On battery (%d%%): Wi-Fi off, waiting for middle button press", bat.Percent)
 			power.WifiDown()
-			if err := power.EnterDeepSleep(); err != nil {
-				log.Printf("deep sleep error (%v); waiting for button press awake", err)
+
+			plugPoll := time.NewTicker(10 * time.Second)
+			waiting := true
+			for waiting {
 				select {
 				case <-ctx.Done():
+					plugPoll.Stop()
 					_ = power.WifiUp(context.Background(), 15*time.Second)
 					return
 				case <-btnCh:
+					log.Printf("Middle button pressed on battery; bringing Wi-Fi up and refreshing")
+					waiting = false
+				case <-plugPoll.C:
+					if b := sysinfo.ReadBattery(); b.Available && !b.Discharging {
+						log.Printf("USB power plugged in; bringing Wi-Fi back up")
+						waiting = false
+					}
 				}
 			}
-
-			// Woke up from deep sleep! Drain any buffered button event so we don't double-refresh
+			plugPoll.Stop()
 			drainButton(btnCh)
 
-			// Bring Wi-Fi back up and refresh the weather display
 			if err := power.WifiUp(ctx, 30*time.Second); err != nil {
-				log.Printf("Wi-Fi reconnect warning after wake: %v", err)
+				log.Printf("Wi-Fi reconnect warning: %v", err)
 			}
 			if _, err := runUpdate(); err != nil {
-				log.Printf("refresh after wake failed: %v", err)
-			}
-			// Small pause before going right back to sleep (lets e-Ink settle)
-			if !sleepContext(ctx, 2*time.Second) {
-				return
+				log.Printf("refresh error: %v", err)
 			}
 		} else {
 			// Plugged into USB power: stay awake with Wi-Fi ON (SSH always reachable!)
 			// Refresh immediately if middle button is pressed, or every 15 min while charging,
-			// or switch to deep sleep within 10s when unplugged.
+			// or switch to Wi-Fi-off power-save within 10s when unplugged.
 			chargeTick := time.NewTicker(15 * time.Minute)
 			unplugPoll := time.NewTicker(10 * time.Second)
 			waiting := true
@@ -223,7 +227,7 @@ func runButtonSleepLoop(ctx context.Context, cfg config.Config, runUpdate func()
 					}
 				case <-unplugPoll.C:
 					if b := sysinfo.ReadBattery(); b.Available && b.Discharging {
-						log.Printf("USB unplugged; entering button-wake deep-sleep mode")
+						log.Printf("USB unplugged; entering Wi-Fi-off button-refresh mode")
 						waiting = false
 					}
 				}

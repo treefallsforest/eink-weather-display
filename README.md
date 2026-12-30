@@ -21,7 +21,7 @@ Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-
   - **Säävaroitukset (FMI):** Viralliset suomenkieliset CAP-säävaroitukset halutuille alueille sekä koordinaattipolygonien tarkistus.
 - **Tänään — seuraavat 12 tuntia:** Täysleveä tuntikohtainen sadepalkisto (mm/h), sateen todennäköisyys (%), lämpötila ja tuuli.
 - **Akku- ja lataustila:** Yläpalkissa akkukuvake, prosenttimäärä sekä selkeä latausilmaisin.
-- **Napilla heräävä syvälepo:** Akkukäytöllä laite sammuttaa Wi-Fi:n ja siirtyy Linuxin `mem`-syvälepoon (~1–3 mA). Fyysisen keskinapin painallus herättää laitteen, hakee tuoreimman sään rinnakkaisilla pyynnöillä ja palauttaa laitteen takaisin syvälepoon (~1–2+ kk akunkesto). Latausjohdossa Wi-Fi pysyy päällä SSH-yhteyttä varten.
+- **Virransäästö & nappipäivitys:** Akkukäytöllä laite sammuttaa Wi-Fi:n päivitysten välillä ja odottaa fyysisen keskinapin painallusta (ilman syvälepoa, joten herääminen on 100 % varmaa). Keskinappia painamalla laite yhdistää Wi-Fiin, hakee tuoreimman sään rinnakkaisilla pyynnöillä ja sammuttaa Wi-Fi:n heti takaisin. Latausjohdossa Wi-Fi pysyy päällä ja näyttö päivittyy automaattisesti 15 min välein.
 - **Laajennettava arkkitehtuuri:** Modulaarinen rakenne (`internal/provider`) mahdollistaa uusien API-tietolähteiden lisäämisen myöhemmin.
 
 ---
@@ -36,7 +36,7 @@ Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-
 | **Näytön kääntö** | Ohjelmistopohjainen kääntö `0°`, `90°`, `180°` tai `270°` (`config.json`) |
 | **Fontit & grafiikka** | Upotetut TrueType-fontit (`golang.org/x/image/font/gofont`), kaikki sää-, tuuli-, akku- ja varoituskuvakkeet piirretään vektoreina ilman ulkoisia kuvatiedostoja |
 | **Säädata (100 % FMI)** | Ilmatieteen laitoksen avoin data (`opendata.fmi.fi/wfs` & `alerts.fmi.fi/cap/feed/atom_fi-FI.xml`): lähimmän sääaseman 10 min havainnot, meteorologien editoitu 15 min ja tuntiennuste, HARMONIE-puuskaennusteet sekä CAP v1.2 -varoitukset — haetaan rinnakkain |
-| **Virranhallinta** | Linux `suspend-to-RAM` (`/sys/power/state` → `mem`), `gpio-keys`-laitteistoherätys (`/dev/input/event1`, `KEY_HOME`), Wi-Fi:n hallinta (`wpa_supplicant`, `systemd-networkd`, `wlan0`), akun tila (`/sys/class/power_supply/*/capacity` & `status`) |
+| **Virranhallinta** | Wi-Fi:n automaattinen sammutus akkukäytöllä (`wpa_supplicant`, `systemd-networkd`, `wlan0`), fyysisen keskinapin kuuntelu (`/dev/input/event1`, `KEY_HOME`), akun tila (`/sys/class/power_supply/*/capacity` & `status`) |
 | **Taustapalvelu** | `systemd`-yksikkö (`deploy/weather-display.service`), automaattinen käynnistys uudelleenkäynnistyksen jälkeen |
 
 ---
@@ -74,7 +74,7 @@ Kaikki sijainti- ja käyttöasetukset löytyvät tiedostosta **`config.json`**. 
 - **`fmi_station_id` & `fmi_station_name`**: Lähimmän Ilmatieteen laitoksen havaintoaseman FMISID-tunnus ja nimi (esim. Helsinki Kaisaniemi `100971`, Tampere Härmälä `101124`, Turku Artukainen `100949`, Oulu Kaukovainio `101799`). Asemalistaus löytyy osoitteesta [ilmatieteenlaitos.fi/havaintoasemat](https://www.ilmatieteenlaitos.fi/havaintoasemat).
 - **`warning_areas`**: Lista alueista (kunta, maakunta, merialue), joiden FMI-säävaroitukset näytetään.
 - **`rotation`**: Näytön suunta asteina — `0` (pysty), `90` (vaaka, napit vasemmalla), `180` (pysty ylösalaisin), `270` (vaaka, napit oikealla).
-- **`button_sleep`**: `true` = laite nukkuu `mem`-syvälevossa ja päivittyy fyysisen keskinapin painalluksesta; `false` = automaattinen ajastettu päivitys.
+- **`button_sleep`**: `true` = akkukäytöllä Wi-Fi pysyy pois päältä ja päivitys tapahtuu fyysisen keskinapin painalluksesta; `false` = automaattinen ajastettu päivitys.
 
 ---
 

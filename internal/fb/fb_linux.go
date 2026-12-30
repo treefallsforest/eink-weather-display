@@ -16,9 +16,16 @@ const (
 	fbHeight    = 1872
 	fbStridePix = 1408 // rM1 virtual width = 1408 px (2816 bytes/row at 16bpp)
 
-	// MXCFB ioctl codes for EPDC v2 (72-byte struct) and v1 (64-byte struct)
-	mxcfbSendUpdateV2 = 0x4048462E
-	mxcfbSendUpdateV1 = 0x4040462E
+	// MXCFB / FB ioctl codes
+	fbioGetVScreenInfo   = 0x4600
+	fbioPutVScreenInfo   = 0x4601
+	fbActivateForce      = 128
+	fbioBlank            = 0x4611
+	fbBlankUnblank       = 0
+	mxcfbSetAutoUpdate   = 0x4004462D
+	mxcfbSetUpdateScheme = 0x40044632
+	mxcfbSendUpdateV2    = 0x4048462E
+	mxcfbSendUpdateV1    = 0x4040462E
 
 	waveformModeGC16 = 2
 	updateModeFull   = 1
@@ -74,6 +81,10 @@ func WriteImage(img *image.Gray, rotation int) error {
 	}
 	defer f.Close()
 
+	if err := initEPDC(f.Fd()); err != nil {
+		return err
+	}
+
 	buf := make([]byte, fbStridePix*fbHeight*2)
 	bounds := img.Bounds()
 	imgW := bounds.Dx()
@@ -117,6 +128,23 @@ func WriteImage(img *image.Gray, rotation int) error {
 	}
 
 	return refreshEPDC(f.Fd())
+}
+
+func initEPDC(fd uintptr) error {
+	// Initialize EPDC hardware into portrait 1404x1872 (stride 1408) on cold boot even if default GUI hasn't run
+	var vinfo [40]uint32
+	_, _, eGet := syscall.Syscall(syscall.SYS_IOCTL, fd, uintptr(fbioGetVScreenInfo), uintptr(unsafe.Pointer(&vinfo[0])))
+	if eGet == 0 {
+		vinfo[34] = 1               // fb_var_screeninfo.rotate = 1 (1404x1872, stride 1408)
+		vinfo[21] |= fbActivateForce // fb_var_screeninfo.activate = FB_ACTIVATE_FORCE
+		_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, fd, uintptr(fbioPutVScreenInfo), uintptr(unsafe.Pointer(&vinfo[0])))
+	}
+	_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, fd, uintptr(fbioBlank), uintptr(fbBlankUnblank))
+	var autoMode uint32 = 0 // AUTO_UPDATE_MODE_REGION_MODE
+	_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, fd, uintptr(mxcfbSetAutoUpdate), uintptr(unsafe.Pointer(&autoMode)))
+	var scheme uint32 = 2 // UPDATE_SCHEME_QUEUE_AND_MERGE
+	_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, fd, uintptr(mxcfbSetUpdateScheme), uintptr(unsafe.Pointer(&scheme)))
+	return nil
 }
 
 func refreshEPDC(fd uintptr) error {

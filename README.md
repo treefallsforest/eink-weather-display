@@ -1,5 +1,9 @@
 # e-Ink Weather Display (Suomenkielinen säänäyttö)
 
+> **English:** A standalone, ultra-low-power Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). The UI is currently in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
+
+---
+
 Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-Ink-laitteelle. Sovellus hakee säätiedot suoraan **Ilmatieteen laitoksen (FMI)** avoimesta datasta ilman erillistä palvelinta tai API-avaimia ja piirtää selkeän, kaukaa luettavan näkymän suoraan e-Ink-näytön framebufferiin.
 
 > **Kieli:** Käyttöliittymä, sääkuvaukset, koiralenkkisään arviot ja varoitukset ovat **suomenkielisiä**.

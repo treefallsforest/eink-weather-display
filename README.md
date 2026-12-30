@@ -90,3 +90,11 @@ GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -ldflags="-s -w" -o build/e
 # Siirto laitteelle SSH:n yli
 ./deploy/deploy.sh <LAITTEEN_IP>
 ```
+
+---
+
+## Lisenssi / License
+
+- **Lähdekoodi:** [MIT-lisenssi](LICENSE) — vapaasti käytettävissä, muokattavissa ja jaettavissa.
+- **Säädata:** Ilmatieteen laitoksen avoin data ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- **Fontit:** Go-fontit (`golang.org/x/image/font/gofont`, BSD-3-Clause).

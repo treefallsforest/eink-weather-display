@@ -1,6 +1,6 @@
 # e-Ink Weather Display (Suomenkielinen säänäyttö)
 
-> **English:** A standalone, ultra-low-power Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). The UI is currently in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
+> **English:** A standalone Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). On USB power it updates automatically every 15 minutes; on battery it turns Wi-Fi off between updates and refreshes on a physical button press. The UI is in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
 
 ![e-Ink Weather Display](docs/screenshot.png?v=2)
 
@@ -21,7 +21,7 @@ Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-
   - **Säävaroitukset (FMI):** Viralliset suomenkieliset CAP-säävaroitukset halutuille alueille sekä koordinaattipolygonien tarkistus.
 - **Tänään — seuraavat 12 tuntia:** Täysleveä tuntikohtainen sadepalkisto (mm/h), sateen todennäköisyys (%), lämpötila ja tuuli.
 - **Akku- ja lataustila:** Yläpalkissa akkukuvake, prosenttimäärä sekä selkeä latausilmaisin.
-- **Virransäästö & nappipäivitys:** Akkukäytöllä laite sammuttaa Wi-Fi:n päivitysten välillä ja odottaa fyysisen keskinapin painallusta (ilman syvälepoa, joten herääminen on 100 % varmaa). Keskinappia painamalla laite yhdistää Wi-Fiin, hakee tuoreimman sään rinnakkaisilla pyynnöillä ja sammuttaa Wi-Fi:n heti takaisin. Latausjohdossa Wi-Fi pysyy päällä ja näyttö päivittyy automaattisesti 15 min välein.
+- **Virransäästö & nappipäivitys:** Latausjohdossa Wi-Fi pysyy päällä ja näyttö päivittyy automaattisesti 15 min välein (sekä keskinapista heti). Akkukäytöllä laite sammuttaa Wi-Fi:n päivitysten välillä ja hakee tuoreimman sään rinnakkaisilla pyynnöillä aina fyysisen keskinapin painalluksesta — ja palauttaa Wi-Fi:n automaattisesti, kun latausjohto kytketään.
 - **Laajennettava arkkitehtuuri:** Modulaarinen rakenne (`internal/provider`) mahdollistaa uusien API-tietolähteiden lisäämisen myöhemmin.
 
 ---
@@ -32,11 +32,11 @@ Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-
 |---|---|
 | **Kieli & binääri** | Go (`CGO_ENABLED=0`), yksi staattisesti linkitetty nollariippuvuusbinääri (~7,5 Mt) |
 | **Kohdearkkitehtuuri** | 32-bit ARM Linux (`GOOS=linux GOARCH=arm GOARM=7`, ARMv7 EABI5) |
-| **Näyttö & piirto** | 10,3" 16-sävyinen harmaasävy-e-Ink (`1404×1872` pysty / `1872×1404` vaaka), suora `/dev/fb0` (16-bit RGB565, 1408 px stride) + `MXCFB_SEND_UPDATE` ioctl (GC16-täyspäivitys) |
+| **Näyttö & piirto** | 10,3" 16-sävyinen harmaasävy-e-Ink (`1404×1872` pysty / `1872×1404` vaaka), suora `/dev/fb0` (16-bit RGB565, 1408 px stride), EPDC-alustus (`FBIOPUT_VSCREENINFO`) + `MXCFB_SEND_UPDATE` ioctl (GC16-täyspäivitys) |
 | **Näytön kääntö** | Ohjelmistopohjainen kääntö `0°`, `90°`, `180°` tai `270°` (`config.json`) |
 | **Fontit & grafiikka** | Upotetut TrueType-fontit (`golang.org/x/image/font/gofont`), kaikki sää-, tuuli-, akku- ja varoituskuvakkeet piirretään vektoreina ilman ulkoisia kuvatiedostoja |
 | **Säädata (100 % FMI)** | Ilmatieteen laitoksen avoin data (`opendata.fmi.fi/wfs` & `alerts.fmi.fi/cap/feed/atom_fi-FI.xml`): lähimmän sääaseman 10 min havainnot, meteorologien editoitu 15 min ja tuntiennuste, HARMONIE-puuskaennusteet sekä CAP v1.2 -varoitukset — haetaan rinnakkain |
-| **Virranhallinta** | Wi-Fi:n automaattinen sammutus akkukäytöllä (`wpa_supplicant`, `systemd-networkd`, `wlan0`), fyysisen keskinapin kuuntelu (`/dev/input/event1`, `KEY_HOME`), akun tila (`/sys/class/power_supply/*/capacity` & `status`) |
+| **Virranhallinta** | Wi-Fi:n automaattinen sammutus akkukäytöllä (`wpa_supplicant@wlan0`, `systemd-networkd`, `wlan0`), fyysisen keskinapin kuuntelu (`/dev/input/event1`, `KEY_HOME`), akun tila (`/sys/class/power_supply/*/capacity` & `status`) |
 | **Taustapalvelu** | `systemd`-yksikkö (`deploy/weather-display.service`), automaattinen käynnistys uudelleenkäynnistyksen jälkeen |
 
 ---

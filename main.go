@@ -79,7 +79,7 @@ func main() {
 			Warnings:        warnings,
 			WarnErr:         warnErr,
 			Battery:         bat,
-			NextIntervalMin: nextMin,
+			NextIntervalMin: cfg.UpdateIntervalMinutes,
 		})
 		if err != nil {
 			return time.Duration(nextMin) * time.Minute, err
@@ -131,69 +131,43 @@ func main() {
 		return
 	}
 
-	// BUTTON-WAKE DEEP-SLEEP MODE (ultra-long battery life: 1-2+ months!)
-	if cfg.ButtonSleep {
-		runButtonSleepLoop(ctx, cfg, runUpdate)
-		return
-	}
-
-	// Fallback: scheduled auto-update loop
-	log.Printf("Daemon running in scheduled mode")
-	nextInterval := time.Duration(cfg.UpdateIntervalMinutes) * time.Minute
-	for {
-		if !sleepContext(ctx, nextInterval) {
-			return
-		}
-		if iv, err := runUpdate(); err == nil {
-			nextInterval = iv
-		}
-	}
+	// Main daemon loop: daytime auto-refresh (06:00-22:00) + night Wi-Fi off (22:00-06:00) + instant middle-button refresh
+	runDaemonLoop(ctx, cfg, loc, runUpdate)
 }
 
-func runButtonSleepLoop(ctx context.Context, cfg config.Config, runUpdate func() (time.Duration, error)) {
-	log.Printf("Daemon running in button-refresh power-save mode (Wi-Fi off on battery, no mem deep sleep)")
+func runDaemonLoop(ctx context.Context, cfg config.Config, loc *time.Location, runUpdate func() (time.Duration, error)) {
+	interval := time.Duration(cfg.UpdateIntervalMinutes) * time.Minute
+	if interval <= 0 {
+		interval = 15 * time.Minute
+	}
+	log.Printf("Daemon running: daytime auto-refresh every %v, night Wi-Fi off %02d:00-%02d:00, middle button always active",
+		interval, cfg.QuietStartHour, cfg.QuietEndHour)
+
 	btnCh := input.WatchRefreshButton(ctx)
-	firstSleep := true
 
 	for {
-		bat := sysinfo.ReadBattery()
-		onBattery := bat.Available && bat.Discharging
+		now := time.Now().In(loc)
 
-		if onBattery {
-			if firstSleep {
-				firstSleep = false
-				log.Printf("Startup grace period (15s) before turning Wi-Fi off")
-				if !sleepContext(ctx, 15*time.Second) {
-					return
-				}
-				if b := sysinfo.ReadBattery(); b.Available && !b.Discharging {
-					continue
-				}
-			}
-
-			// Turn Wi-Fi off and wait idly (NO mem deep sleep!) for middle button press or USB power
-			log.Printf("On battery (%d%%): Wi-Fi off, waiting for middle button press", bat.Percent)
+		// Night quiet hours (e.g. 22:00 - 06:00): turn Wi-Fi off to save battery until morning (or button press)
+		if cfg.PowerSave && isQuietHour(now, cfg.QuietStartHour, cfg.QuietEndHour) {
+			morning := nextMorningTime(now, cfg.QuietEndHour, loc)
+			sleepDur := time.Until(morning)
+			log.Printf("Night quiet hours (%s): turning Wi-Fi off until %s (%v)",
+				now.Format("15:04"), morning.Format("15:04"), sleepDur.Round(time.Second))
 			power.WifiDown()
 
-			plugPoll := time.NewTicker(10 * time.Second)
-			waiting := true
-			for waiting {
-				select {
-				case <-ctx.Done():
-					plugPoll.Stop()
-					_ = power.WifiUp(context.Background(), 15*time.Second)
-					return
-				case <-btnCh:
-					log.Printf("Middle button pressed on battery; bringing Wi-Fi up and refreshing")
-					waiting = false
-				case <-plugPoll.C:
-					if b := sysinfo.ReadBattery(); b.Available && !b.Discharging {
-						log.Printf("USB power plugged in; bringing Wi-Fi back up")
-						waiting = false
-					}
-				}
+			timer := time.NewTimer(sleepDur)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				_ = power.WifiUp(context.Background(), 15*time.Second)
+				return
+			case <-btnCh:
+				timer.Stop()
+				log.Printf("Middle button pressed during night; bringing Wi-Fi up for manual refresh")
+			case <-timer.C:
+				log.Printf("Morning (%s); bringing Wi-Fi back up", time.Now().In(loc).Format("15:04"))
 			}
-			plugPoll.Stop()
 			drainButton(btnCh)
 
 			if err := power.WifiUp(ctx, 30*time.Second); err != nil {
@@ -202,40 +176,50 @@ func runButtonSleepLoop(ctx context.Context, cfg config.Config, runUpdate func()
 			if _, err := runUpdate(); err != nil {
 				log.Printf("refresh error: %v", err)
 			}
-		} else {
-			// Plugged into USB power: stay awake with Wi-Fi ON (SSH always reachable!)
-			// Refresh immediately if middle button is pressed, or every 15 min while charging,
-			// or switch to Wi-Fi-off power-save within 10s when unplugged.
-			chargeTick := time.NewTicker(15 * time.Minute)
-			unplugPoll := time.NewTicker(10 * time.Second)
-			waiting := true
-			for waiting {
-				select {
-				case <-ctx.Done():
-					chargeTick.Stop()
-					unplugPoll.Stop()
-					return
-				case <-btnCh:
-					log.Printf("Middle button pressed while plugged in; refreshing")
-					if _, err := runUpdate(); err != nil {
-						log.Printf("manual refresh error: %v", err)
-					}
-					chargeTick.Reset(15 * time.Minute)
-				case <-chargeTick.C:
-					if _, err := runUpdate(); err != nil {
-						log.Printf("charging refresh error: %v", err)
-					}
-				case <-unplugPoll.C:
-					if b := sysinfo.ReadBattery(); b.Available && b.Discharging {
-						log.Printf("USB unplugged; entering Wi-Fi-off button-refresh mode")
-						waiting = false
-					}
-				}
+			continue
+		}
+
+		// Daytime: keep Wi-Fi on and refresh automatically every interval (or immediately on middle button press)
+		nextTick := time.NewTimer(interval)
+		select {
+		case <-ctx.Done():
+			nextTick.Stop()
+			return
+		case <-btnCh:
+			nextTick.Stop()
+			drainButton(btnCh)
+			log.Printf("Middle button pressed; refreshing immediately")
+			if _, err := runUpdate(); err != nil {
+				log.Printf("manual refresh error: %v", err)
 			}
-			chargeTick.Stop()
-			unplugPoll.Stop()
+		case <-nextTick.C:
+			if isQuietHour(time.Now().In(loc), cfg.QuietStartHour, cfg.QuietEndHour) {
+				continue
+			}
+			if _, err := runUpdate(); err != nil {
+				log.Printf("scheduled refresh error: %v", err)
+			}
 		}
 	}
+}
+
+func isQuietHour(t time.Time, startH, endH int) bool {
+	if startH == endH {
+		return false
+	}
+	h := t.Hour()
+	if startH > endH {
+		return h >= startH || h < endH
+	}
+	return h >= startH && h < endH
+}
+
+func nextMorningTime(now time.Time, endH int, loc *time.Location) time.Time {
+	wake := time.Date(now.Year(), now.Month(), now.Day(), endH, 0, 0, 0, loc)
+	if !wake.After(now) {
+		wake = wake.AddDate(0, 0, 1)
+	}
+	return wake
 }
 
 func drainButton(ch <-chan struct{}) {

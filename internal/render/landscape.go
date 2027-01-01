@@ -225,18 +225,12 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 	// 4. FOOTER (slightly lifted above bottom stand lip)
 	c.FillRect(marginX, footerTop, usableW, 2, ColLightGray)
 	c.DrawText(marginX, footerTop+32, fmt.Sprintf("Lähde: Ilmatieteen laitos (FMI) • Havainnot: %s", data.Config.FMIStationName), FontRegular, 21, ColMedGray)
-	if data.Config.ButtonSleep {
-		c.DrawTextCentered(LandscapeWidth/2, footerTop+32, "Päivitä painamalla keskinappia →", FontBold, 22, ColDarkGray)
-		c.DrawTextRight(LandscapeWidth-marginX, footerTop+32, "Virransäästö (nappipäivitys)", FontRegular, 21, ColMedGray)
-	} else {
-		quietHint := fmt.Sprintf("Virransäästö • Yötauko %02d–%02d", data.Config.QuietStartHour, data.Config.QuietEndHour)
-		c.DrawTextCentered(LandscapeWidth/2, footerTop+32, quietHint, FontRegular, 21, ColMedGray)
-		intervalMin := data.NextIntervalMin
-		if intervalMin <= 0 {
-			intervalMin = data.Config.UpdateIntervalMinutes
-		}
-		c.DrawTextRight(LandscapeWidth-marginX, footerTop+32, fmt.Sprintf("Auto %d min", intervalMin), FontRegular, 21, ColMedGray)
+	c.DrawTextCentered(LandscapeWidth/2, footerTop+32, "Päivitä painamalla keskinappia →", FontBold, 22, ColDarkGray)
+	intervalMin := data.NextIntervalMin
+	if intervalMin <= 0 {
+		intervalMin = data.Config.UpdateIntervalMinutes
 	}
+	c.DrawTextRight(LandscapeWidth-marginX, footerTop+32, fmt.Sprintf("Auto %d min • Yö %02d–%02d", intervalMin, data.Config.QuietStartHour, data.Config.QuietEndHour), FontRegular, 21, ColMedGray)
 
 	return c, nil
 }

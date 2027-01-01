@@ -1,6 +1,6 @@
 # e-Ink Weather Display (Suomenkielinen säänäyttö)
 
-> **English:** A standalone Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). On USB power it updates automatically every 15 minutes; on battery it turns Wi-Fi off between updates and refreshes on a physical button press. The UI is in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
+> **English:** A standalone Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). It refreshes automatically every 15 minutes during the day (06:00–22:00), turns Wi-Fi off during night quiet hours (22:00–06:00) to save battery, and supports instant manual refresh via the middle physical button. The UI is in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
 
 ![e-Ink Weather Display](docs/screenshot.png?v=2)
 
@@ -21,7 +21,7 @@ Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-
   - **Säävaroitukset (FMI):** Viralliset suomenkieliset CAP-säävaroitukset halutuille alueille sekä koordinaattipolygonien tarkistus.
 - **Tänään — seuraavat 12 tuntia:** Täysleveä tuntikohtainen sadepalkisto (mm/h), sateen todennäköisyys (%), lämpötila ja tuuli.
 - **Akku- ja lataustila:** Yläpalkissa akkukuvake, prosenttimäärä sekä selkeä latausilmaisin.
-- **Virransäästö & nappipäivitys:** Latausjohdossa Wi-Fi pysyy päällä ja näyttö päivittyy automaattisesti 15 min välein (sekä keskinapista heti). Akkukäytöllä laite sammuttaa Wi-Fi:n päivitysten välillä ja hakee tuoreimman sään rinnakkaisilla pyynnöillä aina fyysisen keskinapin painalluksesta — ja palauttaa Wi-Fi:n automaattisesti, kun latausjohto kytketään.
+- **Automaattinen päivitys, yötauko & nappipäivitys:** Päivisin (klo 06–22) näyttö päivittyy automaattisesti **15 minuutin välein** rinnakkaisilla FMI-hauilla — ja fyysisen keskinapin painallus päivittää sään heti milloin tahansa. Yöllä (klo 22–06) Wi-Fi sammutetaan virran säästämiseksi ja nostetaan automaattisesti takaisin ylös aamulla klo 06.
 - **Laajennettava arkkitehtuuri:** Modulaarinen rakenne (`internal/provider`) mahdollistaa uusien API-tietolähteiden lisäämisen myöhemmin.
 
 ---

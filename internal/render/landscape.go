@@ -136,6 +136,8 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 	drawGlanceTileLarge(c, marginX+tilePad*2+tileW, gridTop+tileH+16, tileW, tileH, dog.Warnings, func(cx, cy int, inverted bool) {
 		if inverted {
 			c.DrawWarningTriangle(cx, cy, 78, ColWhite, ColBlack)
+		} else if dog.Warnings.Level == weather.LevelCaution {
+			c.DrawWarningTriangle(cx, cy, 72, ColBlack, ColCardBG)
 		} else {
 			c.DrawCheckCircle(cx, cy, 42, ColMedGray)
 		}

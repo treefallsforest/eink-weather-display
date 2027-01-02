@@ -54,8 +54,7 @@ All location and runtime settings are stored in **`config.json`**. To adapt the 
   "fmi_station_name": "Kaisaniemi",
   "warning_areas": [
     "Helsinki",
-    "Uusimaa",
-    "Suomenlahti"
+    "Uusimaa"
   ],
   "update_interval_minutes": 15,
   "active_interval_minutes": 10,

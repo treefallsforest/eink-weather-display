@@ -99,17 +99,25 @@ func EvaluateDogWalk(fc *Forecast, warnings []Warning) DogWalkSummary {
 		rainTile.Subtext = "Ei sadetta seuraavaan tuntiin"
 	}
 
-	// 2. WARNINGS TILE (and check if FMI issued pedestrian/traffic slipperiness warning)
+	// 2. WARNINGS TILE (distinguish active/imminent <= 2h warnings from later upcoming warnings)
 	warnTile := StatusTile{Title: "SÄÄVAROITUKSET (FMI)"}
 	hasSlipperyWarning := false
+	now := fc.FetchedAt
+	var activeWarnings []Warning
+	var upcomingWarnings []Warning
 	for _, w := range warnings {
-		low := strings.ToLower(w.Event + " " + w.Headline + " " + w.Description)
-		if strings.Contains(low, "jalankulku") || strings.Contains(low, "liukas") || strings.Contains(low, "jäätäv") || strings.Contains(low, "liikennesää") {
-			hasSlipperyWarning = true
+		if w.Onset.IsZero() || !w.Onset.After(now.Add(2*time.Hour)) {
+			activeWarnings = append(activeWarnings, w)
+			low := strings.ToLower(w.Event + " " + w.Headline + " " + w.Description)
+			if strings.Contains(low, "jalankulku") || strings.Contains(low, "liukas") || strings.Contains(low, "jäätäv") || strings.Contains(low, "liikennesää") {
+				hasSlipperyWarning = true
+			}
+		} else {
+			upcomingWarnings = append(upcomingWarnings, w)
 		}
 	}
-	if len(warnings) > 0 {
-		w := warnings[0]
+	if len(activeWarnings) > 0 {
+		w := activeWarnings[0]
 		warnTile.Level = LevelAlert
 		ev := w.Event
 		if ev == "" {
@@ -121,6 +129,15 @@ func EvaluateDogWalk(fc *Forecast, warnings []Warning) DogWalkSummary {
 			sub = sub[:43] + "..."
 		}
 		warnTile.Subtext = sub
+	} else if len(upcomingWarnings) > 0 {
+		w := upcomingWarnings[0]
+		warnTile.Level = LevelCaution
+		ev := w.Event
+		if ev == "" {
+			ev = "Säävaroitus"
+		}
+		warnTile.Value = "Tulossa: " + ev
+		warnTile.Subtext = fmt.Sprintf("Alk. %s %s", shortWeekdayFI(w.Onset.Weekday()), w.Onset.Format("15:04"))
 	} else {
 		warnTile.Level = LevelOK
 		warnTile.Value = "Ei varoituksia"
@@ -236,4 +253,9 @@ func maxLevel(levels ...AlertLevel) AlertLevel {
 		}
 	}
 	return m
+}
+
+func shortWeekdayFI(d time.Weekday) string {
+	days := []string{"su", "ma", "ti", "ke", "to", "pe", "la"}
+	return days[d]
 }

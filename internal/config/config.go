@@ -31,7 +31,7 @@ func Default() Config {
 		Timezone:              "Europe/Helsinki",
 		FMIStationID:          "100971",
 		FMIStationName:        "Kaisaniemi",
-		WarningAreas:          []string{"Helsinki", "Uusimaa", "Suomenlahti"},
+		WarningAreas:          []string{"Helsinki", "Uusimaa"},
 		UpdateIntervalMinutes: 30,
 		ActiveIntervalMinutes: 10,
 		Rotation:              270,

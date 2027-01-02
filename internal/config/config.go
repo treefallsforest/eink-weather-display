@@ -13,14 +13,11 @@ type Config struct {
 	FMIStationID          string   `json:"fmi_station_id"`
 	FMIStationName        string   `json:"fmi_station_name"`
 	WarningAreas          []string `json:"warning_areas"`
-	UpdateIntervalMinutes int      `json:"update_interval_minutes"` // calm/dry interval (e.g. 30 min)
-	ActiveIntervalMinutes int      `json:"active_interval_minutes"` // rain/warning interval (e.g. 10 min)
-	Rotation              int      `json:"rotation"`                // 0, 90, 180, 270
-	Rotate180             bool     `json:"rotate_180,omitempty"`
-	QuietStartHour        int      `json:"quiet_start_hour"` // e.g. 22 (no updates 22:00..06:00)
-	QuietEndHour          int      `json:"quiet_end_hour"`   // e.g. 6
-	PowerSave             bool     `json:"power_save"`       // turn off Wi-Fi on battery
-	ButtonSleep           bool     `json:"button_sleep"`     // stay in mem deep sleep until physical button press
+	UpdateIntervalMinutes int      `json:"update_interval_minutes"`
+	Rotation              int      `json:"rotation"` // 0, 90, 180, 270
+	QuietStartHour        int      `json:"quiet_start_hour"`
+	QuietEndHour          int      `json:"quiet_end_hour"`
+	PowerSave             bool     `json:"power_save"`
 }
 
 func Default() Config {
@@ -32,13 +29,11 @@ func Default() Config {
 		FMIStationID:          "100971",
 		FMIStationName:        "Kaisaniemi",
 		WarningAreas:          []string{"Helsinki", "Uusimaa"},
-		UpdateIntervalMinutes: 30,
-		ActiveIntervalMinutes: 10,
+		UpdateIntervalMinutes: 15,
 		Rotation:              270,
 		QuietStartHour:        22,
 		QuietEndHour:          6,
 		PowerSave:             true,
-		ButtonSleep:           true,
 	}
 }
 
@@ -58,10 +53,7 @@ func Load(path string) (Config, error) {
 		return cfg, err
 	}
 	if cfg.UpdateIntervalMinutes <= 0 {
-		cfg.UpdateIntervalMinutes = 30
-	}
-	if cfg.ActiveIntervalMinutes <= 0 {
-		cfg.ActiveIntervalMinutes = 10
+		cfg.UpdateIntervalMinutes = 15
 	}
 	if cfg.Timezone == "" {
 		cfg.Timezone = "Europe/Helsinki"
@@ -71,9 +63,6 @@ func Load(path string) (Config, error) {
 	}
 	if cfg.FMIStationName == "" {
 		cfg.FMIStationName = "Kaisaniemi"
-	}
-	if cfg.Rotation == 0 && cfg.Rotate180 {
-		cfg.Rotation = 180
 	}
 	return cfg, nil
 }

@@ -57,12 +57,10 @@ All location and runtime settings are stored in **`config.json`**. To adapt the 
     "Uusimaa"
   ],
   "update_interval_minutes": 15,
-  "active_interval_minutes": 10,
   "rotation": 270,
   "quiet_start_hour": 22,
   "quiet_end_hour": 6,
-  "power_save": true,
-  "button_sleep": true
+  "power_save": true
 }
 ```
 

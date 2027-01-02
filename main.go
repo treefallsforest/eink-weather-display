@@ -71,7 +71,6 @@ func main() {
 			log.Printf("FMI warnings fetch warning: %v", warnErr)
 		}
 
-		nextMin := chooseIntervalMinutes(cfg, fc, warnings)
 		bat := sysinfo.ReadBattery()
 		canvas, err := render.RenderDashboard(render.DashboardData{
 			Config:          cfg,
@@ -82,28 +81,28 @@ func main() {
 			NextIntervalMin: cfg.UpdateIntervalMinutes,
 		})
 		if err != nil {
-			return time.Duration(nextMin) * time.Minute, err
+			return defaultInterval, err
 		}
 
 		if *previewPath != "" {
 			f, err := os.Create(*previewPath)
 			if err != nil {
-				return time.Duration(nextMin) * time.Minute, err
+				return defaultInterval, err
 			}
 			defer f.Close()
 			if err := png.Encode(f, canvas.Img); err != nil {
-				return time.Duration(nextMin) * time.Minute, err
+				return defaultInterval, err
 			}
 			log.Printf("Saved preview PNG to %s", *previewPath)
-			return time.Duration(nextMin) * time.Minute, nil
+			return defaultInterval, nil
 		}
 
 		if err := fb.WriteImage(canvas.Img, cfg.Rotation); err != nil {
-			return time.Duration(nextMin) * time.Minute, err
+			return defaultInterval, err
 		}
 		log.Printf("Updated e-Ink display for %s (temp=%.1f°C, warnings=%d, bat=%d%%, charging=%v)",
 			cfg.LocationName, fc.Current.TempC, len(warnings), bat.Percent, bat.Charging)
-		return time.Duration(nextMin) * time.Minute, nil
+		return defaultInterval, nil
 	}
 
 	if *previewPath == "" {
@@ -230,29 +229,6 @@ func drainButton(ch <-chan struct{}) {
 			return
 		}
 	}
-}
-
-func chooseIntervalMinutes(cfg config.Config, fc *weather.Forecast, warnings []weather.Warning) int {
-	if len(warnings) > 0 {
-		return cfg.ActiveIntervalMinutes
-	}
-	if fc.Current.Precipitation >= 0.05 {
-		return cfg.ActiveIntervalMinutes
-	}
-	for _, p := range fc.Next15Min {
-		if p.Precipitation >= 0.05 {
-			return cfg.ActiveIntervalMinutes
-		}
-	}
-	for i, h := range fc.NextHours {
-		if i >= 2 {
-			break
-		}
-		if h.Precipitation >= 0.05 || h.PrecipProb >= 50 {
-			return cfg.ActiveIntervalMinutes
-		}
-	}
-	return cfg.UpdateIntervalMinutes
 }
 
 func sleepContext(ctx context.Context, d time.Duration) bool {

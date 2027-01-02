@@ -4,7 +4,7 @@ A standalone Go weather dashboard for ARMv7 Linux e-Ink displays. It fetches rea
 
 > **Language note:** The on-screen UI, weather descriptions, and alerts are currently in **Finnish**. To translate the display into another language, edit the text labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go`. FMI CAP warnings also provide `atom_en-GB.xml` and `atom_sv-FI.xml`, and an Open-Meteo client (`internal/weather/openmeteo.go`) is included for locations outside Finland.
 
-![e-Ink Weather Display](docs/screenshot.png?v=4)
+![e-Ink Weather Display](docs/screenshot.png?v=5)
 
 ---
 

@@ -307,45 +307,45 @@ func sortedTimes(m map[time.Time]map[string]float64) []time.Time {
 func fmiSymbolToWMO(sym int) int {
 	switch sym {
 	case 1:
-		return 0 // Selkeää
+		return 0 // Clear
 	case 2:
-		return 2 // Puolipilvistä
+		return 2 // Partly cloudy
 	case 3:
-		return 3 // Pilvistä
+		return 3 // Cloudy
 	case 21:
-		return 80 // Heikkoja sadekuuroja
+		return 80 // Light rain showers
 	case 22:
-		return 81 // Sadekuuroja
+		return 81 // Rain showers
 	case 23:
-		return 82 // Voimakkaita sadekuuroja
+		return 82 // Heavy rain showers
 	case 31:
-		return 61 // Heikkoa sadetta
+		return 61 // Light rain
 	case 32:
-		return 63 // Sadetta
+		return 63 // Rain
 	case 33:
-		return 65 // Voimakasta sadetta
+		return 65 // Heavy rain
 	case 41, 42:
-		return 85 // Lumikuuroja
+		return 85 // Snow showers
 	case 43:
-		return 86 // Voimakkaita lumikuuroja
+		return 86 // Heavy snow showers
 	case 51:
-		return 71 // Heikkoa lumisadetta
+		return 71 // Light snow
 	case 52:
-		return 73 // Lumisadetta
+		return 73 // Snow
 	case 53:
-		return 75 // Voimakasta lumisadetta
+		return 75 // Heavy snow
 	case 61, 62, 63:
-		return 95 // Ukkosta
+		return 95 // Thunderstorms
 	case 64:
-		return 99 // Voimakasta ukkosta
+		return 99 // Heavy thunderstorms
 	case 71, 81:
-		return 61 // Heikkoa räntää
+		return 61 // Light sleet
 	case 72, 82:
-		return 63 // Räntäsadetta
+		return 63 // Sleet
 	case 73, 83:
-		return 65 // Voimakasta räntäsadetta
+		return 65 // Heavy sleet
 	case 91, 92:
-		return 45 // Sumua / utua
+		return 45 // Mist / fog
 	default:
 		return 3
 	}

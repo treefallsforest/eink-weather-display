@@ -67,7 +67,7 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 
 	c.FillRect(marginX, 124, usableW, 3, ColBlack)
 
-	// 2. FULL-WIDTH LARGE HERO: KOIRALENKKISÄÄ (1 H) (y: 140..734, height = 594px)
+	// 2. FULL-WIDTH LARGE HERO: DOG-WALK WEATHER (1 H) (y: 140..734, height = 594px)
 	topY := 140
 	dogH := 594
 	c.DrawCard(marginX, topY, usableW, dogH, 20, 4, ColWhite, ColBlack)
@@ -149,7 +149,7 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 	}
 	c.DrawText(marginX+26, adviceY, adviceText, FontBold, adviceSize, ColDarkGray)
 
-	// 3. BOTTOM SECTION: TÄNÄÄN — SEURAAVAT 12 TUNTIA (y: 756..1316)
+	// 3. BOTTOM SECTION: TODAY — NEXT 12 HOURS (y: 756..1316)
 	sec2TitleY := 774
 	c.DrawText(marginX, sec2TitleY, "TÄNÄÄN — SEURAAVAT 12 TUNTIA (Sade mm/h & %)", FontBold, 31, ColBlack)
 	c.DrawTextRight(LandscapeWidth-marginX, sec2TitleY, summarizeNext12Hours(data.Forecast.NextHours), FontBold, 26, ColDarkGray)

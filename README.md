@@ -1,49 +1,48 @@
-# e-Ink Weather Display (Suomenkielinen säänäyttö)
+# e-Ink Weather Display
 
-> **English:** A standalone Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). It refreshes automatically every 15 minutes during the day (06:00–22:00), turns Wi-Fi off during night quiet hours (22:00–06:00) to save battery, and supports instant manual refresh via the middle physical button. The UI is in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
+A standalone Go weather dashboard for ARMv7 Linux e-Ink displays. It fetches real-time observations, forecasts, and official weather warnings directly from the **Finnish Meteorological Institute (FMI)** open data API—without requiring an external server or API keys—and renders a high-contrast, distance-readable dashboard straight to the e-Ink framebuffer.
+
+> **Language note:** The on-screen UI, weather descriptions, and alerts are currently in **Finnish**. To translate the display into another language, edit the text labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go`. FMI CAP warnings also provide `atom_en-GB.xml` and `atom_sv-FI.xml`, and an Open-Meteo client (`internal/weather/openmeteo.go`) is included for locations outside Finland.
 
 ![e-Ink Weather Display](docs/screenshot.png?v=4)
 
 ---
 
-Itsenäinen, **suomenkielinen** e-Ink-säänäyttösovellus Linux-pohjaiselle e-Ink-laitteelle. Sovellus hakee säätiedot suoraan **Ilmatieteen laitoksen (FMI)** avoimesta datasta ilman erillistä palvelinta tai API-avaimia ja piirtää selkeän, kaukaa luettavan näkymän suoraan e-Ink-näytön framebufferiin.
+## Features
 
-> **Kieli:** Käyttöliittymä, sääkuvaukset, koiralenkkisään arviot ja varoitukset ovat **suomenkielisiä**.
-
----
-
-## Ominaisuudet
-
-- **Koiralenkkisää (seuraava tunti):** Koko yläosan levyinen, kaukaa luettava nelikenttä, jossa fontit skaalautuvat ja rivittyvät automaattisesti tilan mukaan:
-  - **Sade (1 h):** Poutaa / heikkoa sadetta / sataa (mm/h) sekä alkamisaika.
-  - **Liukkaus / keli:** Huomioi FMI:n jalankulku- ja liikennesäävaroitukset, jäätävän sateen, nollakelin kosteuden/sateen sekä lumisyvyyden.
-  - **Lämpö & tuuli (1 h):** Mitattu lämpötila, *tuntuu kuin*, tuulen nopeus, puuskat, tuulensuunta ja sääkuvake.
-  - **Säävaroitukset (FMI):** Viralliset suomenkieliset CAP-säävaroitukset halutuille alueille sekä koordinaattipolygonien tarkistus.
-- **Tänään — seuraavat 12 tuntia:** Täysleveä tuntikohtainen sadepalkisto (mm/h), sateen todennäköisyys (%), lämpötila ja tuuli.
-- **Akku- ja lataustila:** Yläpalkissa akkukuvake, prosenttimäärä sekä selkeä latausilmaisin.
-- **Automaattinen päivitys, yötauko & nappipäivitys:** Päivisin (klo 06–22) näyttö päivittyy automaattisesti **15 minuutin välein** rinnakkaisilla FMI-hauilla — ja fyysisen keskinapin painallus päivittää sään heti milloin tahansa. Yöllä (klo 22–06) Wi-Fi sammutetaan virran säästämiseksi ja nostetaan automaattisesti takaisin ylös aamulla klo 06.
-- **Laajennettava arkkitehtuuri:** Modulaarinen rakenne (`internal/provider`) mahdollistaa uusien API-tietolähteiden lisäämisen myöhemmin.
+- **Next-Hour Outdoor / Dog-Walk Overview (`KOIRALENKKISÄÄ (1 H)`):** A full-width, distance-readable 2×2 glance panel where fonts automatically scale and wrap to maximize legibility:
+  - **Rain (next 1 h):** Dry / light rain / rain (mm/h) plus expected start time.
+  - **Slipperiness / Road Risk:** Combines FMI pedestrian/traffic weather warnings, freezing rain detection, near-0 °C wet/humid conditions, and snow depth.
+  - **Temperature & Wind (next 1 h):** Measured temperature, feels-like temperature, wind speed, gusts, wind direction, and a live vector weather icon.
+  - **Weather Warnings (FMI):** Official CAP v1.2 warnings filtered by area names and coordinate polygon containment.
+- **Today — Next 12 Hours:** Full-width hourly precipitation bar chart (mm/h), precipitation probability (%), temperature, and wind speed.
+- **Battery & Charging Indicator:** Compact top-bar battery icon, percentage, and clear charging indicator.
+- **Scheduled Updates, Night Quiet Hours & Instant Button Refresh:**
+  - Automatically refreshes every **15 minutes** during daytime (`06:00–22:00`) using parallel FMI API requests.
+  - Turns Wi-Fi off during night quiet hours (`22:00–06:00`) to conserve power and reconnects automatically at `06:00`.
+  - Pressing the middle physical button (`KEY_HOME`) triggers an immediate manual refresh at any time.
+- **Extensible Architecture:** Modular layout and a generic `internal/provider` interface make it straightforward to plug in additional API data sources later.
 
 ---
 
-## Tekniset speksit
+## Technical Specifications
 
-| Ominaisuus | Tekniset tiedot |
+| Component | Details |
 |---|---|
-| **Kieli & binääri** | Go (`CGO_ENABLED=0`), yksi staattisesti linkitetty nollariippuvuusbinääri (~7,5 Mt) |
-| **Kohdearkkitehtuuri** | 32-bit ARM Linux (`GOOS=linux GOARCH=arm GOARM=7`, ARMv7 EABI5) |
-| **Näyttö & piirto** | 10,3" 16-sävyinen harmaasävy-e-Ink (`1404×1872` pysty / `1872×1404` vaaka), suora `/dev/fb0` (16-bit RGB565, 1408 px stride), EPDC-alustus (`FBIOPUT_VSCREENINFO`) + `MXCFB_SEND_UPDATE` ioctl (GC16-täyspäivitys) |
-| **Näytön kääntö** | Ohjelmistopohjainen kääntö `0°`, `90°`, `180°` tai `270°` (`config.json`) |
-| **Fontit & grafiikka** | Upotetut TrueType-fontit (`golang.org/x/image/font/gofont`), kaikki sää-, tuuli-, akku- ja varoituskuvakkeet piirretään vektoreina ilman ulkoisia kuvatiedostoja |
-| **Säädata (100 % FMI)** | Ilmatieteen laitoksen avoin data (`opendata.fmi.fi/wfs` & `alerts.fmi.fi/cap/feed/atom_fi-FI.xml`): lähimmän sääaseman 10 min havainnot, meteorologien editoitu 15 min ja tuntiennuste, HARMONIE-puuskaennusteet sekä CAP v1.2 -varoitukset — haetaan rinnakkain |
-| **Virranhallinta** | Wi-Fi:n automaattinen sammutus akkukäytöllä (`wpa_supplicant@wlan0`, `systemd-networkd`, `wlan0`), fyysisen keskinapin kuuntelu (`/dev/input/event1`, `KEY_HOME`), akun tila (`/sys/class/power_supply/*/capacity` & `status`) |
-| **Taustapalvelu** | `systemd`-yksikkö (`deploy/weather-display.service`), automaattinen käynnistys uudelleenkäynnistyksen jälkeen |
+| **Language & Binary** | Go (`CGO_ENABLED=0`), single statically linked zero-dependency binary (~7.5 MB) |
+| **Target Architecture** | 32-bit ARM Linux (`GOOS=linux GOARCH=arm GOARM=7`, ARMv7 EABI5) |
+| **Display & Rendering** | 10.3" 16-level grayscale e-Ink (`1404×1872` portrait / `1872×1404` landscape), direct `/dev/fb0` (16-bit RGB565, 1408 px stride), cold-boot EPDC initialization (`FBIOPUT_VSCREENINFO`) + `MXCFB_SEND_UPDATE` ioctl (full GC16 refresh) |
+| **Screen Rotation** | Software rotation `0°`, `90°`, `180°`, or `270°` configurable via `config.json` |
+| **Fonts & Graphics** | Embedded TrueType fonts (`golang.org/x/image/font/gofont`); all weather, wind, battery, and warning icons are drawn as crisp vectors with no external image assets |
+| **Weather Data (FMI)** | Finnish Meteorological Institute open data (`opendata.fmi.fi/wfs` & `alerts.fmi.fi/cap/feed/atom_fi-FI.xml`): 10-min station observations, meteorologist-edited 15-min & hourly forecasts, HARMONIE wind gusts, and CAP v1.2 warnings — fetched in parallel |
+| **Power & Input** | Night Wi-Fi power management (`wpa_supplicant@wlan0`, `systemd-networkd`, `wlan0`), physical button listener (`/dev/input/event1`, `KEY_HOME`), Linux sysfs battery telemetry (`/sys/class/power_supply/*/capacity` & `status`) |
+| **Background Service** | `systemd` unit (`deploy/weather-display.service`) for automatic startup on boot |
 
 ---
 
-## Sijainnin ja asetusten vaihtaminen
+## Changing Location & Configuration
 
-Kaikki sijainti- ja käyttöasetukset löytyvät tiedostosta **`config.json`**. Jos haluat käyttää näyttöä toisella paikkakunnalla Suomessa, muokkaa nämä kentät:
+All location and runtime settings are stored in **`config.json`**. To adapt the display to another location in Finland, edit these fields:
 
 ```json
 {
@@ -68,33 +67,34 @@ Kaikki sijainti- ja käyttöasetukset löytyvät tiedostosta **`config.json`**. 
 }
 ```
 
-### Kenttien selitykset
-- **`location_name`**: Otsikossa näkyvä paikkakunnan tai kaupunginosan nimi.
-- **`latitude` / `longitude`**: Oman sijainnin koordinaatit (käytetään FMI:n piste-ennusteisiin, auringon nousu-/laskuaikoihin ja CAP-varoitusten aluepolygoneihin).
-- **`fmi_station_id` & `fmi_station_name`**: Lähimmän Ilmatieteen laitoksen havaintoaseman FMISID-tunnus ja nimi (esim. Helsinki Kaisaniemi `100971`, Tampere Härmälä `101124`, Turku Artukainen `100949`, Oulu Kaukovainio `101799`). Asemalistaus löytyy osoitteesta [ilmatieteenlaitos.fi/havaintoasemat](https://www.ilmatieteenlaitos.fi/havaintoasemat).
-- **`warning_areas`**: Lista alueista (kunta, maakunta, merialue), joiden FMI-säävaroitukset näytetään.
-- **`rotation`**: Näytön suunta asteina — `0` (pysty), `90` (vaaka, napit vasemmalla), `180` (pysty ylösalaisin), `270` (vaaka, napit oikealla).
-- **`button_sleep`**: `true` = akkukäytöllä Wi-Fi pysyy pois päältä ja päivitys tapahtuu fyysisen keskinapin painalluksesta; `false` = automaattinen ajastettu päivitys.
+### Configuration Fields
+- **`location_name`**: Display name shown in the top-left header.
+- **`latitude` / `longitude`**: Coordinates used for FMI point forecasts, sunrise/sunset calculations, and CAP warning polygon matching.
+- **`fmi_station_id` & `fmi_station_name`**: Nearest FMI observation station FMISID and label (e.g., Helsinki Kaisaniemi `100971`, Tampere Härmälä `101124`, Turku Artukainen `100949`, Oulu Kaukovainio `101799`). See the official FMI station list at [en.ilmatieteenlaitos.fi/observation-stations](https://en.ilmatieteenlaitos.fi/observation-stations).
+- **`warning_areas`**: List of Finnish municipality, region, or sea area names to match in FMI CAP warnings.
+- **`rotation`**: Screen orientation in degrees — `0` (portrait), `90` (landscape, buttons on left), `180` (portrait upside-down), `270` (landscape, buttons on right).
+- **`update_interval_minutes`**: Daytime automatic refresh interval in minutes (default `15`).
+- **`quiet_start_hour` / `quiet_end_hour`**: Night quiet hours during which Wi-Fi is turned off (`22` to `6` by default).
 
 ---
 
-## Kääntäminen ja esikatselu
+## Building & Local Preview
 
 ```bash
-# Esikatselukuva PNG-tiedostoksi (toimii suoraan macOS:lla / Linuxilla)
+# Render a live preview PNG locally (works on macOS / Linux)
 go run . -preview preview.png
 
-# Kääntäminen kohdelaitteelle (ARMv7 Linux, staattinen binääri)
+# Cross-compile static ARMv7 Linux binary
 GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -ldflags="-s -w" -o build/eink-weather-display .
 
-# Siirto laitteelle SSH:n yli
-./deploy/deploy.sh <LAITTEEN_IP>
+# Deploy to device over SSH
+./deploy/deploy.sh <DEVICE_IP>
 ```
 
 ---
 
-## Lisenssi / License
+## License
 
-- **Lähdekoodi:** [MIT-lisenssi](LICENSE) — vapaasti käytettävissä, muokattavissa ja jaettavissa.
-- **Säädata:** Ilmatieteen laitoksen avoin data ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-- **Fontit:** Go-fontit (`golang.org/x/image/font/gofont`, BSD-3-Clause).
+- **Source code:** [MIT License](LICENSE) — free to use, modify, and distribute.
+- **Weather data:** Finnish Meteorological Institute Open Data ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- **Fonts:** Go Fonts (`golang.org/x/image/font/gofont`, BSD-3-Clause).

@@ -54,7 +54,7 @@ func RenderDashboard(data DashboardData) (*Canvas, error) {
 
 	c.FillRect(marginX, 144, usableW, 3, ColBlack)
 
-	// 2. KOIRANULKOILUTUSSÄÄ — TOP ~25% OF SCREEN (y: 164..632, height = 468px)
+	// 2. DOG-WALK WEATHER — TOP ~25% OF SCREEN (y: 164..632, height = 468px)
 	curY := 164
 	dogH := 468
 	c.DrawCard(marginX, curY, usableW, dogH, 20, 4, ColWhite, ColBlack)
@@ -94,7 +94,7 @@ func RenderDashboard(data DashboardData) (*Canvas, error) {
 
 	curY += dogH + 28
 
-	// 3. NYKYSÄÄ + SEURAAVA TUNTI (15 MIN TARKKUUDELLA)
+	// 3. CURRENT WEATHER + NEXT HOUR (15-MIN RESOLUTION)
 	// Compact current-weather info strip
 	stripH := 78
 	c.DrawCard(marginX, curY, usableW, stripH, 14, 2, ColVeryLight, ColLightGray)

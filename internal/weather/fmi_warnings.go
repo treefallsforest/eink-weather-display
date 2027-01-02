@@ -12,7 +12,7 @@ import (
 
 type Warning struct {
 	Event       string
-	Severity    string // Moderate (Keltainen), Severe (Oranssi), Extreme (Punainen)
+	Severity    string // Moderate (Yellow), Severe (Orange), Extreme (Red)
 	Headline    string
 	Description string
 	Onset       time.Time

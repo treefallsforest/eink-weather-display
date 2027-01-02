@@ -2,7 +2,7 @@
 
 > **English:** A standalone Go weather dashboard for ARMv7 Linux e-Ink displays, fetching real-time observations, forecasts, and warnings from the Finnish Meteorological Institute (FMI). It refreshes automatically every 15 minutes during the day (06:00–22:00), turns Wi-Fi off during night quiet hours (22:00–06:00) to save battery, and supports instant manual refresh via the middle physical button. The UI is in **Finnish** — to translate it into another language, edit the labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go` (FMI warnings also provide `atom_en-GB.xml` / `atom_sv-FI.xml`, and `internal/weather/openmeteo.go` is included for global locations outside Finland).
 
-![e-Ink Weather Display](docs/screenshot.png?v=2)
+![e-Ink Weather Display](docs/screenshot.png?v=3)
 
 ---
 

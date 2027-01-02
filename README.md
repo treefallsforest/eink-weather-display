@@ -4,7 +4,7 @@ A standalone Go weather dashboard for ARMv7 Linux e-Ink displays. It fetches rea
 
 > **Language note:** The on-screen UI, weather descriptions, and alerts are currently in **Finnish**. To translate the display into another language, edit the text labels in `internal/render/landscape.go`, `internal/render/dashboard.go`, `internal/weather/dogwalk.go`, and `internal/weather/wmo.go`. FMI CAP warnings also provide `atom_en-GB.xml` and `atom_sv-FI.xml`, and an Open-Meteo client (`internal/weather/openmeteo.go`) is included for locations outside Finland.
 
-![e-Ink Weather Display](docs/screenshot.png?v=5)
+![e-Ink Weather Display](docs/screenshot.png?v=6)
 
 ---
 
@@ -14,8 +14,8 @@ A standalone Go weather dashboard for ARMv7 Linux e-Ink displays. It fetches rea
   - **Rain (next 1 h):** Dry / light rain / rain (mm/h) plus expected start time.
   - **Slipperiness / Road Risk:** Combines FMI pedestrian/traffic weather warnings, freezing rain detection, near-0 °C wet/humid conditions, and snow depth.
   - **Temperature & Wind (next 1 h):** Measured temperature, feels-like temperature, wind speed, gusts, wind direction, and a live vector weather icon.
-  - **Weather Warnings (FMI):** Official CAP v1.2 warnings filtered by area names and coordinate polygon containment.
-- **Today — Next 12 Hours:** Full-width hourly precipitation bar chart (mm/h), precipitation probability (%), temperature, and wind speed.
+  - **Weather Warnings (next 1 h):** Official FMI CAP v1.2 warnings active now or starting within the next hour, filtered locally by area names and coordinate polygon containment.
+- **Today — Next 12 Hours:** Full-width hourly precipitation bar chart (mm/h), precipitation probability (%), temperature, wind speed, and a timeline warning bar marking any FMI warning starting within the next 12 hours.
 - **Battery & Charging Indicator:** Compact top-bar battery icon, percentage, and clear charging indicator.
 - **Scheduled Updates, Night Quiet Hours & Instant Button Refresh:**
   - Automatically refreshes every **15 minutes** during daytime (`06:00–22:00`) using parallel FMI API requests.

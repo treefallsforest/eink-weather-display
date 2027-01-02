@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
 
 	"eink-weather-display/internal/weather"
 )
@@ -166,9 +167,104 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 		chartLeft := marginX + 90
 		chartRight := LandscapeWidth - marginX - 32
 		chartW := chartRight - chartLeft
+		slotW := chartW / len(hrs)
+
+		// Check if any FMI warning overlaps the 12-hour window
+		chartStart := hrs[0].Time
+		chartEnd := hrs[len(hrs)-1].Time.Add(time.Hour)
+		var timelineWarn *weather.Warning
+		for i := range data.Warnings {
+			w := &data.Warnings[i]
+			wStart := w.Onset
+			if wStart.IsZero() {
+				wStart = chartStart
+			}
+			wEnd := w.Expires
+			if wEnd.IsZero() {
+				wEnd = chartEnd
+			}
+			if wStart.Before(chartEnd) && wEnd.After(chartStart) {
+				timelineWarn = w
+				break
+			}
+		}
+
 		chartTop := chartCardTop + 44
+		if timelineWarn != nil {
+			chartTop = chartCardTop + 66
+		}
 		chartBottom := chartCardTop + sec2H - 178
 		chartH := chartBottom - chartTop
+
+		// Draw 12-hour warning timeline bar starting at the exact onset hour column
+		if timelineWarn != nil {
+			startIdx := 0
+			for i, h := range hrs {
+				if !h.Time.Before(timelineWarn.Onset) {
+					startIdx = i
+					break
+				}
+				if h.Time.Add(time.Hour).After(timelineWarn.Onset) {
+					startIdx = i
+					break
+				}
+			}
+			endIdx := len(hrs) - 1
+			if !timelineWarn.Expires.IsZero() {
+				for i := len(hrs) - 1; i >= startIdx; i-- {
+					if hrs[i].Time.Before(timelineWarn.Expires) {
+						endIdx = i
+						break
+					}
+				}
+			}
+
+			barLeft := chartLeft + startIdx*slotW
+			barRight := chartLeft + (endIdx+1)*slotW
+			if barRight > chartRight {
+				barRight = chartRight
+			}
+			barY := chartCardTop + 14
+			barH := 36
+
+			// Subtle vertical dashed line dropping from warning start to baseline
+			if startIdx > 0 {
+				for dy := barY + barH; dy < chartBottom; dy += 12 {
+					segEnd := dy + 6
+					if segEnd > chartBottom {
+						segEnd = chartBottom
+					}
+					c.FillRect(barLeft, dy, 2, segEnd-dy, ColDarkGray)
+				}
+			}
+
+			// Solid high-contrast black warning bar spanning the active hours
+			c.FillRoundedRect(barLeft, barY, barRight-barLeft, barH, 8, ColBlack)
+			ev := timelineWarn.Event
+			if ev == "" {
+				ev = "Säävaroitus"
+			}
+			lbl := fmt.Sprintf("! %s (alk. %s)", ev, timelineWarn.Onset.Format("15:04"))
+			if !timelineWarn.Onset.After(now) {
+				lbl = fmt.Sprintf("! %s (voimassa)", ev)
+			}
+			lblSize := 21.0
+			availW := (barRight - barLeft) - 24
+			for lblSize > 15.0 && c.MeasureText(lbl, FontBold, lblSize) > availW {
+				lblSize -= 1.0
+			}
+			if c.MeasureText(lbl, FontBold, lblSize) <= availW {
+				c.DrawText(barLeft+14, barY+25, lbl, FontBold, lblSize, ColWhite)
+			} else {
+				// If only 1-2 columns wide, put short event label inside and/or right-aligned above
+				shortLbl := "! " + ev
+				if c.MeasureText(shortLbl, FontBold, 18) <= availW {
+					c.DrawText(barLeft+10, barY+25, shortLbl, FontBold, 18, ColWhite)
+				} else {
+					c.DrawTextRight(barRight-10, barY+25, "!", FontBold, 22, ColWhite)
+				}
+			}
+		}
 
 		maxRain := 2.0
 		for _, h := range hrs {
@@ -189,7 +285,6 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 		}
 		c.DrawText(marginX+18, chartTop-12, "mm/h", FontMono, 19, ColMedGray)
 
-		slotW := chartW / len(hrs)
 		barW := int(float64(slotW) * 0.50)
 
 		for i, h := range hrs {

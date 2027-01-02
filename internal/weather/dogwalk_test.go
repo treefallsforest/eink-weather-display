@@ -58,14 +58,14 @@ func TestEvaluateDogWalk_UpcomingWarningDoesNotTriggerSlipperyAlertNow(t *testin
 	}
 
 	got := EvaluateDogWalk(fc, warnings)
-	if got.Warnings.Level != LevelCaution {
-		t.Fatalf("expected upcoming warning (>2h) to be LevelCaution, got %v", got.Warnings.Level)
+	if got.Warnings.Level != LevelOK {
+		t.Fatalf("expected future warning (>1h) not to alert in 1h dog-walk panel, got %v", got.Warnings.Level)
 	}
-	if !strings.HasPrefix(got.Warnings.Value, "Tulossa:") {
-		t.Fatalf("expected upcoming warning label to start with 'Tulossa:', got %q", got.Warnings.Value)
+	if !strings.Contains(got.Warnings.Value, "Ei varoituksia") {
+		t.Fatalf("expected 'Ei varoituksia', got %q", got.Warnings.Value)
 	}
 	if got.Slippery.Level == LevelAlert {
-		t.Fatalf("upcoming warning (>2h) must not trigger ERITTÄIN LIUKASTA right now")
+		t.Fatalf("future warning (>1h) must not trigger ERITTÄIN LIUKASTA right now")
 	}
 }
 
@@ -86,7 +86,7 @@ func TestEvaluateDogWalk_ActiveWarningTriggersAlert(t *testing.T) {
 			Event:    "Liikennesää",
 			Severity: "Moderate",
 			Headline: "Keltainen liikennesää: Uusimaa",
-			Onset:    now.Add(1 * time.Hour), // imminent (<= 2h)
+			Onset:    now.Add(30 * time.Minute), // imminent (<= 1h)
 			Expires:  now.Add(12 * time.Hour),
 		},
 	}

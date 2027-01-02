@@ -99,21 +99,18 @@ func EvaluateDogWalk(fc *Forecast, warnings []Warning) DogWalkSummary {
 		rainTile.Subtext = "Ei sadetta seuraavaan tuntiin"
 	}
 
-	// 2. WARNINGS TILE (distinguish active/imminent <= 2h warnings from later upcoming warnings)
-	warnTile := StatusTile{Title: "SÄÄVAROITUKSET (FMI)"}
+	// 2. WARNINGS TILE (strictly next 1 hour: active now or starting within 60 minutes)
+	warnTile := StatusTile{Title: "SÄÄVAROITUKSET (1 H)"}
 	hasSlipperyWarning := false
 	now := fc.FetchedAt
 	var activeWarnings []Warning
-	var upcomingWarnings []Warning
 	for _, w := range warnings {
-		if w.Onset.IsZero() || !w.Onset.After(now.Add(2*time.Hour)) {
+		if (w.Onset.IsZero() || !w.Onset.After(now.Add(1*time.Hour))) && (w.Expires.IsZero() || w.Expires.After(now)) {
 			activeWarnings = append(activeWarnings, w)
 			low := strings.ToLower(w.Event + " " + w.Headline + " " + w.Description)
 			if strings.Contains(low, "jalankulku") || strings.Contains(low, "liukas") || strings.Contains(low, "jäätäv") || strings.Contains(low, "liikennesää") {
 				hasSlipperyWarning = true
 			}
-		} else {
-			upcomingWarnings = append(upcomingWarnings, w)
 		}
 	}
 	if len(activeWarnings) > 0 {
@@ -129,19 +126,10 @@ func EvaluateDogWalk(fc *Forecast, warnings []Warning) DogWalkSummary {
 			sub = sub[:43] + "..."
 		}
 		warnTile.Subtext = sub
-	} else if len(upcomingWarnings) > 0 {
-		w := upcomingWarnings[0]
-		warnTile.Level = LevelCaution
-		ev := w.Event
-		if ev == "" {
-			ev = "Säävaroitus"
-		}
-		warnTile.Value = "Tulossa: " + ev
-		warnTile.Subtext = fmt.Sprintf("Alk. %s %s", shortWeekdayFI(w.Onset.Weekday()), w.Onset.Format("15:04"))
 	} else {
 		warnTile.Level = LevelOK
 		warnTile.Value = "Ei varoituksia"
-		warnTile.Subtext = "Helsinki / Uusimaa"
+		warnTile.Subtext = "Seuraavan tunnin aikana"
 	}
 
 	// 3. SLIPPERINESS TILE

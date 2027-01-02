@@ -23,6 +23,18 @@ A standalone Go weather dashboard for ARMv7 Linux e-Ink displays. It fetches rea
   - Pressing the middle physical button (`KEY_HOME`) triggers an immediate manual refresh at any time.
 - **Extensible Architecture:** Modular layout and a generic `internal/provider` interface make it straightforward to plug in additional API data sources later.
 
+### How Slipperiness Risk (`LIUKKAUS / KELI`) Is Calculated
+
+Unlike precipitation or temperature, slipperiness is inferred from multiple FMI signals over the **next 60 minutes** (`internal/weather/dogwalk.go`), evaluated in priority order:
+
+1. **Alert — `ERITTÄIN LIUKASTA` (inverted black tile):** Triggered when either an official FMI warning mentioning pedestrian/traffic weather or slipperiness (`jalankulku`, `liukas`, `jäätäv`, `liikennesää`) is active or starting within **1 hour**, **or** freezing drizzle/rain (WMO codes `56`, `57`, `66`, `67`) is present in the next hour.
+2. **Caution — `Mahdollisesti liukasta` (accented tile):** Triggered when the next-hour temperature is in the near-freezing band (**`-3.0 °C` to `+1.5 °C`**) **and** at least one surface moisture factor is present:
+   - Rain or wet precipitation (`>= 0.05 mm/h`), **or**
+   - Snow cover measured at the FMI station (`snow_aws >= 1 cm`), **or**
+   - High relative humidity (`rh >= 85%`, indicating damp/refreezing surfaces).
+3. **OK — `Pakkaskeli` (light tile):** Next-hour minimum temperature is below **`-3.0 °C`** (dry freezing surface; still notes snow depth if `>= 1 cm`).
+4. **OK — `Ei liukkautta` (light tile):** All other above-freezing conditions without freezing warnings.
+
 ---
 
 ## Technical Specifications

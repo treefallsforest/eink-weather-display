@@ -28,12 +28,16 @@ func RenderDashboardLandscape(data DashboardData) (*Canvas, error) {
 
 	// 1. HEADER BAR (y: 34..122)
 	y := 74
-	c.DrawText(marginX, y, strings.ToUpper(data.Config.LocationName), FontBold, 40, ColBlack)
+	locText := strings.ToUpper(data.Config.LocationName)
+	c.DrawText(marginX, 66, locText, FontBold, 24, ColBlack)
 	dateStr := fmt.Sprintf("%s %d.%d.%d", weekdaysFI[now.Weekday()], now.Day(), int(now.Month()), now.Year())
-	c.DrawText(marginX, y+34, dateStr, FontRegular, 24, ColDarkGray)
+	c.DrawText(marginX, 98, dateStr, FontRegular, 24, ColDarkGray)
 
 	// Center compact current-weather summary pill (clamped cleanly between title and battery/clock)
-	titleW := c.MeasureText(strings.ToUpper(data.Config.LocationName), FontBold, 40)
+	titleW := c.MeasureText(locText, FontBold, 24)
+	if dw := c.MeasureText(dateStr, FontRegular, 24); dw > titleW {
+		titleW = dw
+	}
 	leftBound := marginX + titleW + 28
 	rightBound := LandscapeWidth - marginX - 380 // leaves room for battery badge + clock
 	maxPillW := rightBound - leftBound
